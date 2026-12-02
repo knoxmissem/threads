@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Threads TikTok Studio — Auto Video Editor</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">@</div>
+      <div>
+        <h1>Threads TikTok Studio</h1>
+        <p>Tự động dựng video Threads 9:16 + Giọng đọc AI + Phụ đề chạy chữ</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnPreviewCard" class="btn btn-secondary" type="button">Xem thử Card PNG</button>
+      <button id="btnRender" class="btn btn-primary" type="button">
+        <span class="btn-dot"></span> Xuất Video MP4
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-col">
+      <div class="card-panel">
+        <div class="panel-header">
+          <h2>1. Nguồn nội dung Threads</h2>
+          <div id="samplePills" class="sample-pills"></div>
+        </div>
+        <div class="url-row">
+          <input id="threadsUrl" type="url" placeholder="Dán link bài Threads (vd: https://www.threads.net/@user/post/...)" />
+          <button id="btnFetchUrl" class="btn btn-accent" type="button">Lấy nội dung</button>
+        </div>
+        <div class="scan-options">
+          <label class="toggle-inline">
+            <input id="deepScan" type="checkbox" checked />
+            <span>Quét sâu bằng trình duyệt ngầm (chậm hơn, lấy được nhiều bình luận hơn)</span>
+          </label>
+          <label class="toggle-inline">
+            <input id="readReply" type="checkbox" checked />
+            <span>Đọc bình luận bằng giọng AI</span>
+          </label>
+          <label class="toggle-inline">
+            <span>Tự chọn top</span>
+            <select id="autoPickCount" class="select-inline">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+            <span>bình luận nhiều tim nhất</span>
+          </label>
+        </div>
+        <div id="fetchStatus" class="status-banner hidden"></div>
+        <div id="commentsPanel" class="comments-panel hidden">
+          <div class="comments-head">
+            <strong id="commentsTitle">Bình luận đã quét</strong>
+            <div class="comments-actions">
+              <button id="btnAutoPick" class="btn-mini" type="button">Chọn tự động</button>
+              <button id="btnClearPicks" class="btn-mini" type="button">Bỏ chọn hết</button>
+            </div>
+          </div>
+          <ul id="commentsList" class="comments-list"></ul>
+          <span class="hint-text">Tối đa 4 bình luận được đưa lên Card và đọc theo thứ tự chọn.</span>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <div class="panel-header">
+          <h2>2. Nội dung Card & Tài khoản</h2>
+          <label class="toggle-inline">
+            <input id="verified" type="checkbox" checked />
+            <span>Tích xanh</span>
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="displayName">Tên hiển thị</label>
+            <input id="displayName" type="text" value="Minh Anh Daily" />
+          </div>
+          <div class="field">
+            <label for="username">Username (@)</label>
+            <input id="username" type="text" value="minhanh.writes" />
+          </div>
+          <div class="field">
+            <label for="partLabel">Nhãn phần (tuỳ chọn)</label>
+            <input id="partLabel" type="text" placeholder="vd: Phần 1" value="Phần 1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="postText">Nội dung bài viết (hiện trên Card & đọc TTS)</label>
+          <textarea id="postText" rows="4" placeholder="Nhập nội dung bài Threads..."></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Ảnh đại diện (Avatar)</label>
+            <div class="upload-inline">
+              <input id="avatarFile" type="file" accept="image/*" />
+              <button id="btnClearAvatar" class="btn-mini hidden" type="button">Xoá</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Ảnh đính kèm trong bài (tuỳ chọn)</label>
+            <div class="upload-inline">
+              <input id="postImageFile" type="file" accept="image/*" />
+              <button id="btnClearPostImage" class="btn-mini hidden" type="button">Xoá</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="sub-details">
+          <summary>Tuỳ chọn nâng cao (Reply nhập tay, Lượt tim, Kịch bản TTS riêng)</summary>
+          <div class="details-body">
+            <div class="grid-2">
+              <div class="field">
+                <label for="replyName">Tên người bình luận (Reply)</label>
+                <input id="replyName" type="text" placeholder="vd: hoangnam.dev" />
+              </div>
+              <div class="field">
+                <label for="timestamp">Thời gian đăng</label>
+                <input id="timestamp" type="text" value="2h" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="replyText">Nội dung bình luận nhập tay (chỉ dùng khi chưa chọn bình luận đã quét)</label>
+              <textarea id="replyText" rows="2" placeholder="Nhập bình luận nổi bật để hiện dây nối Thread..."></textarea>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="likes">Tim</label>
+                <input id="likes" type="text" value="24.8K" />
+              </div>
+              <div class="field">
+                <label for="replies">Bình luận</label>
+                <input id="replies" type="text" value="1.2K" />
+              </div>
+              <div class="field">
+                <label for="reposts">Đăng lại</label>
+                <input id="reposts" type="text" value="3.4K" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="ttsText">Kịch bản đọc TTS riêng (nếu muốn đọc khác chữ trên Card)</label>
+              <textarea id="ttsText" rows="2" placeholder="Để trống sẽ tự động đọc nội dung Card ở trên..."></textarea>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card-panel">
+        <div class="panel-header">
+          <h2>3. Giao diện Card, Video nền & Nhạc nền</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="cardTheme">Theme Card</label>
+            <select id="cardTheme">
+              <option value="light">Trắng chuẩn Threads</option>
+              <option value="dark">Đen Dark Mode</option>
+              <option value="glass">Kính mờ (Glass)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cardPosition">Vị trí Card</label>
+            <select id="cardPosition">
+              <option value="upper">Trên-Giữa (Khuyên dùng)</option>
+              <option value="center">Chính giữa</option>
+              <option value="top">Sát trên</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cardMode">Hiển thị Card</label>
+            <select id="cardMode">
+              <option value="full">Hiện suốt video</option>
+              <option value="intro">Chỉ hiện 4.5s đầu rồi ẩn</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="bgPreset">Video nền có sẵn (nếu chưa upload clip)</label>
+            <select id="bgPreset"></select>
+          </div>
+          <div class="field">
+            <label>Hoặc Upload Video nền của bạn (MP4/MOV)</label>
+            <div class="upload-inline">
+              <input id="bgVideoFile" type="file" accept="video/*" />
+              <button id="btnClearBgVideo" class="btn-mini hidden" type="button">Dùng nền mẫu</button>
+            </div>
+            <span id="bgVideoLabel" class="hint-text">Đang dùng nền động tích hợp</span>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="bgDim">Làm tối nền: <strong id="bgDimVal">15%</strong></label>
+            <input id="bgDim" type="range" min="0" max="50" value="15" />
+          </div>
+          <div class="field">
+            <label for="bgBlur">Làm mờ nền: <strong id="bgBlurVal">0</strong></label>
+            <input id="bgBlur" type="range" min="0" max="20" value="0" />
+          </div>
+          <div class="field">
+            <label for="bgmVolume">Âm lượng nhạc nền: <strong id="bgmVolVal">16%</strong></label>
+            <input id="bgmVolume" type="range" min="0" max="60" value="16" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Nhạc nền MP3 / WAV (tuỳ chọn)</label>
+          <div class="upload-inline">
+            <input id="bgmFile" type="file" accept="audio/*" />
+            <button id="btnClearBgm" class="btn-mini hidden" type="button">Xoá nhạc</button>
+          </div>
+          <span id="bgmLabel" class="hint-text">Chưa chọn nhạc nền</span>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <div class="panel-header">
+          <h2>4. Giọng đọc AI (Edge-TTS) & Phụ đề TikTok</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="voiceSelect">Giọng đọc AI miễn phí</label>
+            <select id="voiceSelect"></select>
+          </div>
+          <div class="field">
+            <label for="ratePct">Tốc độ đọc: <strong id="ratePctVal">+8%</strong></label>
+            <input id="ratePct" type="range" min="-20" max="35" value="8" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="subtitleStyle">Kiểu phụ đề</label>
+            <select id="subtitleStyle">
+              <option value="karaoke">Karaoke Highlight (Hot TikTok)</option>
+              <option value="pop">Pop-Up Chữ trắng viền đen</option>
+              <option value="box">Hộp nền tối (Box Pill)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="accentColor">Màu chữ nhấn (Karaoke)</label>
+            <select id="accentColor">
+              <option value="#FFE600">Vàng TikTok (#FFE600)</option>
+              <option value="#00F5D4">Xanh Mint (#00F5D4)</option>
+              <option value="#FF4D8D">Hồng Neon (#FF4D8D)</option>
+              <option value="#7CFF6B">Xanh Lá Neon (#7CFF6B)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="subMarginV">Độ cao phụ đề (từ đáy): <strong id="subMarginVal">330px</strong></label>
+            <input id="subMarginV" type="range" min="160" max="620" step="10" value="330" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="preview-col">
+      <div class="preview-sticky">
+        <div class="preview-tabs">
+          <button class="tab-btn active" data-tab="mockup" type="button">Xem trước 9:16</button>
+          <button class="tab-btn" data-tab="video" type="button">Video đã xuất</button>
+        </div>
+
+        <div id="tabMockup" class="phone-frame">
+          <div id="phoneBg" class="phone-bg bg-aurora">
+            <video id="phoneBgVideo" class="hidden" autoplay muted loop playsinline></video>
+            <div id="phoneDimOverlay" class="phone-dim"></div>
+          </div>
+
+          <div id="phoneCardWrap" class="phone-card-wrap pos-upper">
+            <img id="serverCardImg" class="server-card-img hidden" alt="Threads Card PNG" />
+            <div id="liveCard" class="threads-card theme-light">
+              <div class="tc-row">
+                <div class="tc-avatar" id="lcAvatar">M</div>
+                <div class="tc-main">
+                  <div class="tc-header">
+                    <span class="tc-name" id="lcName">Minh Anh Daily</span>
+                    <span class="tc-badge" id="lcBadge" title="Verified">✓</span>
+                    <span class="tc-handle" id="lcHandle">@minhanh.writes</span>
+                    <span class="tc-part" id="lcPart">Phần 1</span>
+                  </div>
+                  <div class="tc-body" id="lcText"></div>
+                  <img id="lcPostImg" class="tc-post-img hidden" alt="" />
+                  <div class="tc-actions">
+                    <span>♡ <b id="lcLikes">24.8K</b></span>
+                    <span>💬 <b id="lcReplies">1.2K</b></span>
+                    <span>↻ <b id="lcReposts">3.4K</b></span>
+                  </div>
+                </div>
+              </div>
+              <div id="lcComments"></div>
+            </div>
+          </div>
+
+          <div id="phoneSubPreview" class="phone-sub-preview">
+            <span class="sub-word">Phụ đề</span>
+            <span class="sub-word active">chạy chữ</span>
+            <span class="sub-word">tự động</span>
+          </div>
+
+          <div class="tiktok-safe-hint">Vùng an toàn TikTok 9:16 (1080×1920)</div>
+        </div>
+
+        <div id="tabVideo" class="video-result-box hidden">
+          <video id="finalVideoPlayer" controls playsinline></video>
+          <div class="result-meta">
+            <span id="renderMetaText">Chưa có video nào được xuất trong phiên này.</span>
+            <a id="btnDownloadMp4" class="btn btn-primary hidden" download>Tải xuống MP4</a>
+          </div>
+        </div>
+
+        <div id="renderProgress" class="progress-box hidden">
+          <div class="spinner"></div>
+          <div>
+            <strong>Đang tự động dựng video...</strong>
+            <p>Đang tạo giọng đọc Edge-TTS, canh phụ đề và render FFmpeg 1080×1920.</p>
+          </div>
+        </div>
+
+        <div class="history-panel">
+          <h3>Video đã xuất gần đây</h3>
+          <ul id="recentOutputs" class="history-list">
+            <li class="empty">Chưa có video nào.</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
